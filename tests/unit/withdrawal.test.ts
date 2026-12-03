@@ -20,11 +20,11 @@ describe('independent archive publication', () => {
     for (const g of groups)
       for (const p of g.participations) {
         expect(p.provenance.url).toMatch(
-          /^https:\/\/summerofcode.withgoogle.com\/api\/archive\/programs\/\d{4}\/organizations\/$/,
+          /^https:\/\/summerofcode\.withgoogle\.com\/api\/archive\/programs\/\d{4}\/organizations\/$/,
         );
         for (const project of p.projects)
           expect(project.provenance.url).toMatch(
-            /^https:\/\/summerofcode.withgoogle.com\/api\/archive\/programs\/\d{4}\/projects\/$/,
+            /^https:\/\/summerofcode\.withgoogle\.com\/api\/archive\/programs\/\d{4}\/projects\/$/,
           );
       }
     expect(
