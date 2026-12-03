@@ -83,6 +83,25 @@ describe('withdrawn archive', () => {
     expect(await response.text()).toContain('/about/');
   });
 
+  it.each(['/', '/org/numfocus/', '/organization-logos/numfocus.png'])(
+    'does not fetch or forward previously cached content for %s',
+    async (path) => {
+      const next = vi.fn(
+        async () =>
+          new Response('<h1>WITHDRAWN-ORGANIZATION-DATA</h1>', { status: 200 }),
+      );
+      const response = await onRequest({
+        request: new Request('https://gsocorganizations.xyz' + path),
+        next,
+      });
+      const body = await response.text();
+      expect(response.status).toBe(503);
+      expect(body).toContain('Directory temporarily unavailable');
+      expect(body).not.toContain('WITHDRAWN-ORGANIZATION-DATA');
+      expect(next).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
     '/about/',
     '/privacy/',

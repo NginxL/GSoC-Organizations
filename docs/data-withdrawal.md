@@ -24,7 +24,9 @@ in `data/curated-repositories.json`; they are not currently a published archive.
 
 The homepage presents an unavailable notice. Cloudflare middleware responds
 with HTTP 503 and `Retry-After` for directory routes, avoiding cached archive
-content. The public About page explicitly acknowledges the previous reuse.
+content. It returns its own notice before consulting the asset service, so old
+cached profile HTML cannot be forwarded in an HTTP 503 body. The public About
+page explicitly acknowledges the previous reuse.
 The sitemap no longer lists withdrawn organization or taxonomy pages.
 
 This change does not rewrite Git history, delete other people's repositories,
