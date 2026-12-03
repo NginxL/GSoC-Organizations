@@ -1,4 +1,4 @@
-// Publishing an independent, documented dataset is a separate follow-up.
+// The official importer produces a review candidate; publication is separate.
 export const DIRECTORY_AVAILABLE = false;
 
 export function isDirectoryPath(pathname) {

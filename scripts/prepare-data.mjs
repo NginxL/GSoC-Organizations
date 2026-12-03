@@ -3,7 +3,7 @@ import { DIRECTORY_AVAILABLE } from '../src/lib/site-status.js';
 
 if (DIRECTORY_AVAILABLE) {
   throw new Error(
-    'An independently sourced data importer must be implemented before enabling the directory.',
+    'Review and integrate the official-source candidate before enabling the directory. The importer alone does not publish it.',
   );
 }
 

@@ -31,6 +31,9 @@ This change does not rewrite Git history, delete other people's repositories,
 or erase the historical acknowledgment. Previously distributed versions still
 exist in history. Deployment is a separate action.
 
-Before re-enabling the directory, implement an independent primary-source
-importer, review provenance and contributor information, obtain fresh image
-sources, and update the dataset-dependent browser tests for that new source.
+An independent primary-source importer has since been added; see
+[the importer guide](./official-data-import.md). It collects a local review
+candidate directly from Google's archive. It does not restore the withdrawn
+snapshots or enable the website. Before publication, review source gaps and
+identity matching, obtain fresh cached images, integrate the reviewed candidate,
+and update the dataset-dependent browser tests for that new source.

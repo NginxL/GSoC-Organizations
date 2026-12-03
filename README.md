@@ -31,8 +31,19 @@ contributor automation remain. Manually curated repository destinations are
 preserved in `data/curated-repositories.json`. They do not constitute a
 replacement organization dataset.
 
-Future data will be collected independently from documented primary sources.
-The directory will remain disabled until its data provenance is reviewed.
+The new independent importer retrieves records directly from Google's public
+archive endpoints. It produces a local candidate and a coverage report, without
+changing the runtime dataset or enabling the directory. See
+[the importer guide](./docs/official-data-import.md) and
+[the latest quality report](./data/official/quality-report.md).
+
+```sh
+npm run import:official
+npm run verify:official
+```
+
+The directory remains disabled pending review of source gaps, organization
+identity/rename candidates, fresh image caching, and runtime integration.
 
 ## Run locally
 
