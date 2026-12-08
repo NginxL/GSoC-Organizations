@@ -25,22 +25,65 @@ const organizations = buildRuntime(
   curated,
   read('data/logo-assets.json'),
   read('data/project-corrections.json'),
+  read('data/organization-identities.json'),
+  read('data/contribution-guides.json'),
 );
 if (
   organizations.reduce((sum, org) => sum + org.totalProjects, 0) !==
   publication.projectRecords
 )
   throw new Error('Published project count mismatch.');
+const currentProfiles = new Map(
+  organizations.map((organization) => [
+    `/org/${organization.slug}/`,
+    organization,
+  ]),
+);
+const redirectSources = new Set();
+for (const redirect of read('data/profile-redirects.json')) {
+  const target = currentProfiles.get(redirect.to);
+  if (
+    !/^\/org\/[a-z0-9-]+\/$/.test(redirect.from) ||
+    currentProfiles.has(redirect.from) ||
+    redirectSources.has(redirect.from) ||
+    !target ||
+    target.name !== redirect.organizationName ||
+    !target.participations.some(
+      (participation) => participation.archiveUrl === redirect.evidenceUrl,
+    ) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(redirect.lastChecked)
+  )
+    throw new Error(`Invalid profile redirect: ${redirect.from}`);
+  redirectSources.add(redirect.from);
+}
 fs.mkdirSync('src/data', { recursive: true });
 fs.mkdirSync('api', { recursive: true });
 fs.writeFileSync(
   'src/data/organizations.json',
   JSON.stringify(organizations) + '\n',
 );
+// Edge routing must recognize this publication before consulting cached assets.
+fs.writeFileSync(
+  'src/data/published-routes.json',
+  JSON.stringify({
+    // Version the projection schema and every input to invalidate cached lists.
+    directoryDataUrl: `/data/organizations-${hash('directory-v2\n' + JSON.stringify(organizations)).slice(0, 16)}.json`,
+    profileAliases: Object.fromEntries(
+      read('data/profile-redirects.json').map(({ from, to }) => [
+        from.slice(5, -1),
+        to.slice(5, -1),
+      ]),
+    ),
+    profiles: organizations.map((organization) => `/org/${organization.slug}/`),
+    logos: organizations
+      .map((organization) => organization.logo)
+      .filter(Boolean),
+  }) + '\n',
+);
 fs.writeFileSync(
   'api/repository-links.json',
   JSON.stringify(curated, null, 2) + '\n',
 );
 console.log(
-  `Prepared ${organizations.length} organization name groups and ${publication.projectRecords} official project records.`,
+  `Prepared ${organizations.length} profiles from ${publication.organizationNameGroups} source name groups and ${publication.projectRecords} official project records.`,
 );
