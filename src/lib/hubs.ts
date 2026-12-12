@@ -1,13 +1,24 @@
 import type { Organization } from '../types';
+import taxonomyPageCopy from '../../data/taxonomy-pages.json' with { type: 'json' };
 
 export const TAXONOMY_HUB_MIN_ORGANIZATIONS = 3;
 
 export type TaxonomyHubKind = 'technology' | 'topic' | 'category';
+export const taxonomyKinds = ['technology', 'topic', 'category'] as const;
+
+const pageCopy: Record<
+  TaxonomyHubKind,
+  Record<string, string>
+> = taxonomyPageCopy;
+
+export const taxonomyPagePath = (kind: TaxonomyHubKind, slug: string) =>
+  `/${kind}/${slug}/`;
 
 export type TaxonomyHub = {
   kind: TaxonomyHubKind;
   label: string;
   slug: string;
+  filterUrl: string;
   organizations: Organization[];
   organizationCount: number;
   totalProjects: number;
@@ -33,6 +44,16 @@ const fieldForKind = {
   topic: 'topics',
   category: 'category',
 } as const;
+
+export function taxonomyFilterUrl(
+  kind: TaxonomyHubKind,
+  labels: string | string[],
+) {
+  const params = new URLSearchParams();
+  for (const label of typeof labels === 'string' ? [labels] : labels)
+    params.append(kind, label);
+  return `/?${params}`;
+}
 
 export const hubSlug = (value: string) =>
   value
@@ -113,6 +134,7 @@ export function buildTaxonomyHubs(
         kind,
         label: preferredLabel(slug, group.labels),
         slug,
+        filterUrl: taxonomyFilterUrl(kind, [...group.labels.keys()].sort()),
         organizations: hubOrganizations,
         organizationCount: hubOrganizations.length,
         totalProjects: hubOrganizations.reduce(
@@ -132,6 +154,18 @@ export function buildTaxonomyHubs(
         right.organizationCount - left.organizationCount ||
         left.label.localeCompare(right.label),
     );
+}
+
+export function buildPublishedTaxonomyHubs(organizations: Organization[]) {
+  return taxonomyKinds.flatMap((kind) =>
+    buildTaxonomyHubs(organizations, kind, 5)
+      .filter((hub) => Object.hasOwn(pageCopy[kind], hub.slug))
+      .map((hub) => ({
+        ...hub,
+        path: taxonomyPagePath(kind, hub.slug),
+        guide: pageCopy[kind][hub.slug],
+      })),
+  );
 }
 
 export function buildYearHubs(organizations: Organization[]) {

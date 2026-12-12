@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { sortOrganizations } from '../../src/lib/filter';
+import { buildTaxonomyHubs } from '../../src/lib/hubs';
+import type { Organization } from '../../src/types';
 import type { OrganizationSummary } from '../../src/types';
 
 const organizations: OrganizationSummary[] = JSON.parse(
@@ -103,33 +105,9 @@ test('preserves saved profiles after a reviewed identity merge', async ({
   );
 });
 
-test('offers verified language starting points and keeps historical names on the consolidated profile', async ({
+test('keeps verified contribution guides and historical names on consolidated profiles', async ({
   page,
 }) => {
-  for (const [slug, label] of [
-    ['python', 'Python'],
-    ['javascript', 'JavaScript'],
-  ]) {
-    await page.goto(`/technology/${slug}/`);
-    await expect(page).toHaveTitle(`GSoC Organizations Using ${label}`);
-    const starts = page.locator('.starting-points-grid');
-    await expect(starts.locator('li')).toHaveCount(3);
-    await expect(
-      starts.getByRole('link', { name: 'Repository ↗' }),
-    ).toHaveCount(3);
-    await expect(
-      starts.getByRole('link', { name: 'Contribution guide ↗' }),
-    ).toHaveCount(3);
-    expect(
-      await page
-        .locator('body')
-        .evaluate(
-          (body) =>
-            body.innerHTML.indexOf('starting-points-heading') <
-            body.innerHTML.indexOf('hub-list-heading'),
-        ),
-    ).toBe(true);
-  }
   await page.goto('/org/llvm-compiler-infrastructure/');
   await expect(
     page.getByRole('link', { name: 'Repository', exact: true }),
@@ -192,4 +170,57 @@ test('finds a reviewed organization by its earlier name and deduplicates its sav
   } finally {
     await profile.close();
   }
+});
+
+test('taxonomy indexes link to canonical static pages and keep other labels filterable', async ({
+  page,
+}) => {
+  const cases = [
+    ['/technologies/', 'Python', '/technology/python/'],
+    ['/topics/', 'machine learning', '/topic/machine-learning/'],
+    ['/categories/', 'Science and medicine', '/category/science-and-medicine/'],
+  ];
+  for (const [index, label, path] of cases) {
+    await page.goto(index);
+    await page
+      .locator('.hub-index-grid a')
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .click();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `https://gsocorganizations.xyz${path}`,
+    );
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(label);
+    await expect(page.locator('.hub-org-grid a').first()).toHaveAttribute(
+      'href',
+      /^\/org\//,
+    );
+  }
+
+  await page.goto('/org/numfocus/');
+  await expect(page).toHaveTitle(
+    'NumFOCUS GSoC Projects (2016–2026) | GSoC Organizations',
+  );
+  await expect(
+    page
+      .locator('.hero-taxonomy')
+      .getByRole('link', { name: 'Python', exact: true }),
+  ).toHaveAttribute('href', '/technology/python/');
+
+  const hub = buildTaxonomyHubs(organizations as Organization[], 'topic').find(
+    (entry) => entry.slug === 'ai',
+  )!;
+  await page.goto('/topics/');
+  await page
+    .locator('.hub-index-grid a')
+    .filter({ has: page.getByText(hub.label, { exact: true }) })
+    .click();
+  await expect(page).toHaveURL(new URL(hub.filterUrl, page.url()).href);
+  await expect(page.locator('.org-card')).toHaveCount(
+    Math.min(48, hub.organizationCount),
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://gsocorganizations.xyz/',
+  );
 });
